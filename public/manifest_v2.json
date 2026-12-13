@@ -9,7 +9,6 @@
             "tree/js/dboperations.js",
             "tree/js/modelviewcomunication.js",
             "tree/js/treemodel.js",
-            "signaturevalidator.js",
             "background.js",
             "backup/background-backup.js"
         ]

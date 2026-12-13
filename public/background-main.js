@@ -2296,40 +2296,6 @@ async function console_log_licenseKeysLinks(console) {
 }
 
 
-function checkLicenseKeySignature_promise(licenseKeyObj) {
-    var message   = licenseKeyObj.timestamp+licenseKeyObj.serial+licenseKeyObj.product;
-    var signature = licenseKeyObj.signature;
-
-    return new Promise( function(resolve, reject) {
-                            SignatureValidator.isMessageSignatureValid_promise(message, signature)
-                            .then(function(isValid){ 
-                                if(isValid)
-                                    {resolve(licenseKeyObj);}
-                                else
-                                    {reject(licenseKeyObj);}
-                            });
-                      });
-}
-
-async function isLicenseKeySignatureValid(licenseKeyObj) {
-    var message   = licenseKeyObj.timestamp+licenseKeyObj.serial+licenseKeyObj.product;
-    var signature = licenseKeyObj.signature;
-
-    return  SignatureValidator.isMessageSignatureValid_promise(message, signature);
-}
-
-async function getAnyValidLicenseKey(licenseKeysArray, userEmail) {
-    let serialNumber = await calculateSerialNumber_promise(userEmail);
-
-    var thisSerialLicenseKeys = ( licenseKeysArray.filter(function(key) { return key.serial == serialNumber}) ); 
-    for(let i = 0; i < thisSerialLicenseKeys.length;i++) {
-        if(thisSerialLicenseKeys[i].serial == serialNumber && await isLicenseKeySignatureValid(thisSerialLicenseKeys[i])) 
-            {return thisSerialLicenseKeys[i];}
-    }   
-
-    return null;
-}
-
 async function checkAndUpdateLicenseStatusInAllViews( onSignInChanged_accountInfo, onSignInChanged_isSignedIn ) {
     notifyAllViews_validLicenseState({
         'isLicenseValid': true,

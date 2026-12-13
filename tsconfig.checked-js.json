@@ -7,8 +7,6 @@
   },
   "include": [
     "public/about.js",
-    "public/crypto_utils.js",
-    "public/signaturevalidator.js",
     "chrome-global.d.ts",
     ".wxt/wxt.d.ts"
   ]

@@ -17,14 +17,12 @@ chrome.runtime.onSuspend.addListener( () => {
 
 
 
-importScripts(   "crypto_utils.js" );
 importScripts(   "libs/classinheritance.js" );
 importScripts(   "tree/js/modelviewcomunication.js" );
 
 importScripts(   "tree/js/dboperations.js" );
 importScripts(   "tree/js/treemodel.js" );
 
-importScripts(   "signaturevalidator.js" );
 importScripts(   "background-main.js" );
 importScripts(   "backup/background-backup.js" );
 
