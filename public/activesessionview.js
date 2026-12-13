@@ -61,12 +61,6 @@ backgroundport.onMessage.addListener(function getResp(response) {
 
         msg2view_optionsChanged_message(response);
 
-        msg2view_setLicenseState_valid(response);
-        msg2view_setLicenseState_invalid_KeyPresentIdentityIsAccesibleButNotMatchTheLicenseKey(response);
-        msg2view_setLicenseState_invalid_KeyPresentButChromeIsNotSignedIn(response);
-        msg2view_setLicenseState_invalid_KeyPresentChromeIsSignedInButNoEmailPermission(response);
-        msg2view_setLicenseState_invalid_NoLicenseKey(response);
-        
         msg2view_updateBackupIndicator_backgroundPageCall(response)
         msg2view_backupStarted_backgroundPageCall(response);
         msg2view_onAuthorizationTokenGranted_backgroundPageCall(response);
@@ -1106,17 +1100,6 @@ function linodes_ondragstart(event) {
     } catch(e) {console.error(e)}
 
     return true;
-}
-
-function setTrialMode() {
-    window['isContextMenuGoProBanerVisible'] = true;
-    window['isKeysAndcontextMenuActionsEnabled'] = false;
-}
-
-
-function setProMode() {
-    window['isContextMenuGoProBanerVisible'] = false;
-    window['isKeysAndcontextMenuActionsEnabled'] = true;
 }
 
 function msg2view_optionsChanged_message(response) {

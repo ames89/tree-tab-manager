@@ -70,13 +70,6 @@ to_messages.regMessage = function(messageParameters) {
 };
 
 
-to_messages.regMessage({localStorageFlagsPrefix:'warning_chrome_is_not_signed_in',
-                        messageType:to_messages.MessageType.WARNING,
-                        messageTextHtml:'Chrome Sign-In is required for Google Drive backup. Please Sign in to Chrome to enable it.<br><br>'+
-                                        'In case you feel that this message appears because of some bug, please contact support@tabsoutliner.com',
-                        closeCallback:onMessageClose_hide_and_timestamp,
-                        timePeriodToNotDisturbAfterClose:1 * (24 * 60 * 60 * 1000) });
-
 to_messages.regMessage({localStorageFlagsPrefix:'warning_gdrive_access_is_not_authorized',
                         messageType:to_messages.MessageType.WARNING,
                         messageTextHtml:'Backup To Google Drive Currently Disabled! Authorize Google Drive Access In <a target="_blank" href="'+chrome.runtime.getURL('options.html')+'" role="button">Tabs Outliner Options</a> To Enable It.',
@@ -138,84 +131,6 @@ function isNotRecentlyInstalled() {
     var daysAfterInstall = Math.abs(installDate.getTime() - Date.now()) / (24*60*60*1000);
 
     return daysAfterInstall > 2;
-}
-
-function showMessage_IfEnoughTimePassedFromLastClose(messageParams) {
-    var timePeriodToNotDisturbAfterClose = messageParams.timePeriodToNotDisturbAfterClose;
-
-    var lastCloseTime = parseInt(localStorage['message_'+messageParams.localStorageFlagsPrefix+'_closeTimeStamp']);
-
-    if(lastCloseTime && lastCloseTime > Date.now()) lastCloseTime = NaN;
-
-    if(!lastCloseTime || ((lastCloseTime + timePeriodToNotDisturbAfterClose) < Date.now() ) ) {
-        to_messages.showMessage(messageParams.localStorageFlagsPrefix);
-        return true;
-    }
-
-    return false;
-}
-
-function showChromeIsNotSignedInWarning_IfEnoughTimePassedFromLastClose() {
-    return showMessage_IfEnoughTimePassedFromLastClose(to_messages.messages['warning_chrome_is_not_signed_in']);
-}
-
-function hideAllLicenseRelatedWarnings() {
-    to_messages.hideMessage('warning_chrome_is_not_signed_in');
-}
-
-function msg2view_setLicenseState_valid(response) {
-    let licenseStateValues = response.licenseStateValues;
-
-    hideAllLicenseRelatedWarnings();
-
-    setProMode();
-
-    ga_reportScreeViewIfChanged('Main View - Paid');
-}
-function msg2view_setLicenseState_invalid_KeyPresentIdentityIsAccesibleButNotMatchTheLicenseKey(response) {
-    let licenseStateValues = response.licenseStateValues;
-
-    hideAllLicenseRelatedWarnings();
-
-    setProMode();
-
-    ga_reportScreeViewIfChanged('Main View - Paid');
-}
-function msg2view_setLicenseState_invalid_KeyPresentButChromeIsNotSignedIn(response) {
-    let licenseStateValues = response.licenseStateValues;
-
-    hideAllLicenseRelatedWarnings();
-
-    showChromeIsNotSignedInWarning_IfEnoughTimePassedFromLastClose();
-
-    setProMode();
-
-    ga_reportScreeViewIfChanged('Main View - Paid');
-}
-function msg2view_setLicenseState_invalid_KeyPresentChromeIsSignedInButNoEmailPermission(response) {
-    let licenseStateValues = response.licenseStateValues;
-
-    hideAllLicenseRelatedWarnings();
-
-    setProMode();
-
-    ga_reportScreeViewIfChanged('Main View - Paid');
-}
-function msg2view_setLicenseState_invalid_NoLicenseKey(response) {
-    let licenseStateValues = response.licenseStateValues;
-
-    hideAllLicenseRelatedWarnings();
-
-    setProMode();
-
-    ga_reportScreeViewIfChanged('Main View - Paid');
-}
-
-var lastSeenScreen;
-function ga_reportScreeViewIfChanged(screenName) {
-    if(screenName != lastSeenScreen) {
-        lastSeenScreen = screenName;
-    }
 }
 
 function backupNowBtn_showBackupInProgressState(){
@@ -282,4 +197,3 @@ function alertErrorMessageIfOurWindowIsOperationInitiator(operationInitiatorId, 
     if(operationInitiatorId == backupOperationId_) setTimeout(function(){alert(errorMessage)},1);
 }
 
-backgroundport.postMessage({request:"request2bkg_checkAndUpdateLicenseStatusInAllViews"});

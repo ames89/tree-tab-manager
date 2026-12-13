@@ -12,12 +12,6 @@ backgroundport.onMessage.addListener(function getResp(response) {
 
     if(self[response.command]) self[response.command](response); 
     if(false) { 
-        msg2view_setLicenseState_valid(response);
-        msg2view_setLicenseState_invalid_KeyPresentIdentityIsAccesibleButNotMatchTheLicenseKey(response);
-        msg2view_setLicenseState_invalid_KeyPresentButChromeIsNotSignedIn(response);
-        msg2view_setLicenseState_invalid_KeyPresentChromeIsSignedInButNoEmailPermission(response);
-        msg2view_setLicenseState_invalid_NoLicenseKey(response);
-
         msg2view_backupStarted_backgroundPageCall(response);
         msg2view_onAuthorizationTokenGranted_backgroundPageCall(response);
         msg2view_onBackupSucceeded_backgroundPageCall(response);
@@ -278,33 +272,6 @@ function addHeaderWarning(messageHtml) {
     window.scrollTo(0,0);
 }
 
-function showIdentityAccessErrorWarning(messageHtml) {
-    addHtmlMessage('identityAccessWarningsMessageArea-Backup', false, messageHtml);
-
-}
-
-function clearIdentityAccessErrorWarnings () {
-    document.getElementById('identityAccessWarningsMessageArea-Backup').innerHTML = "";
-
-}
-function showNoIdentityEmailPermissionGrantedWarning(){
-    showIdentityAccessErrorWarning('<div class="mainViewMessage" type="warning">'+
-                                        '<span class="mainViewMessageIcon"></span>'+
-                                        '<div class="mainViewMessageBody">Warning: Permission to access Chrome Profile email address is not granted. To validate your license key and further configure online backup to your Google Drive account, Tabs Outliner needs access to your Chrome Profile identity and email. Please grant access.</div>'+
-                                   '</div>');
-}
-function showNotSignedInToChromeWarning(){
-    showIdentityAccessErrorWarning('<div class="mainViewMessage" type="warning">'+
-                                        '<span class="mainViewMessageIcon"></span>'+
-                                        '<div class="mainViewMessageBody">Warning: Chrome is not Signed In or Sync is off. <p>Chrome Sign In required to validate your license key and to configure online backup on your Google Drive account. <p>'+
-                                        '<br/>Please <button name=signInToChromeBtn>Sign In to Chrome</button> and try again.<br/>If you Signed in <b>please check that Sync is Turned On</b> '+
-                                        '<br/>(you can go to the chrome://settings/syncSetup to check Sync status, or click your Chrome profile avator icon in any Chrome window top right corner)'+ 
-                                        '<p>Alternatively you can open <b>Sign In to Chrome</b> dialog from Chrome settings, or by clicking the Profile name on the top right of any normal Chrome window (above the tabs strip).</div>'+
-                                   '</div>');
-    [].slice.call(document.getElementsByName('signInToChromeBtn')).forEach(
-        function (item) { item.onclick = signInToChrome }
-    );
-}
 function show401Error(){
     if(document.getElementById('noGdriveAccessGrantedErrorWarning')) return;
 
@@ -320,215 +287,11 @@ function hide401Error(){
     if(message) message.parentElement.removeChild(message);
 }
 
-function switchToProTab() {
-}
-
-
-
-
-function setProTabToLicenseSetState(blockIdToShow, licenseStateValues) {
-}
-
-function setBackupTabToLicenseSetState(blockIdToShow) {
-    var present = document.getElementById('licenseKeyPresentBackupTabBlock');
-    if (present) present.style.display = '';
-}
-
-function getArrayFromLocalStorage(arrayName) {
-    try {
-        var r = JSON.parse(localStorage[arrayName]);
-    } catch(e) {
-        r = [];
-    }
-
-    return r;
-}
-
-
-function packLicenseKey(keyObj) {
-    return encodeURIComponent(btoa( JSON.stringify(keyObj) ));
-}
-
-async function console_log_licenseKeysLinks(console) {
-    var keys = (await chrome.storage.local.get('licenseKeys')).licenseKeys || [];
-    keys.forEach(function(key){
-        console.log(key);
-        console.log("Key Apply URL:");
-        console.log(chrome.runtime.getURL('options.html')+'?setkey='+packLicenseKey(key));
-    });
-}
-
-async function console_log_licenseKey(header) {
-    console.log(header);
-    console.log("License Keys:");
-    await console_log_licenseKeysLinks(console);
-    console.log("To Drop License Keys type: localStorage.licenseKeys_ = localStorage.licenseKeys; delete localStorage.licenseKeys; or dropkey()");
-}
-
-function getUrlVars() {
-    var vars = {};
-    var parts = window.location.href.replace(/[?&]+([^=&]+)=([^&]*)/gi, function(m,key,value) {
-        vars[key] = value;
-    });
-    return vars;
-}
-
-function processUrlSetKeyCommand() {
-    var urlVars = getUrlVars();
-    if(urlVars['setkey']) {
-       
-        chrome.runtime.sendMessage({request:"message2bkg_setLicenseKey", key:urlVars['setkey']})
-        .then( (isKeyValid) => {
-            if(!isKeyValid) setTimeout(function(){alert("Submitted Pro License Key is not valid.\n\nIf you feel that you see this message by mistake please contact support@tabsoutliner.com")},100);
-        });
-
-        showBackupNowBtnOnMainToolbar();
-    }
-}
-
-function showBackupNowBtnOnMainToolbar() {
-    document.getElementById('showBackupNowBtn').checked = true;
-    document.getElementById('showBackupNowBtn').onchange(null);
-}
-
 function enableTestButtons() {
     var testButtonsBlock = document.getElementById("testButtonsBlock");
     if (testButtonsBlock) testButtonsBlock.style.display = "";
 }
 
-
-function revalidateLicenseKey() {
-    backgroundport.postMessage({request:"request2bkg_checkAndUpdateLicenseStatusInAllViews"});    
-}
-
-
-function enableBackupTrialControls() {
-    setBackupTabToLicenseSetState('licenseKeyPresentBackupTabBlock');
-    addGapiScript_setAuthToken_listGdriveFiles();
-
-}
-
-var isChromeSignInRequestedFromWarning = false;
-function signInToChrome(skipReport) {
-    isChromeSignInRequestedFromWarning = true;
-
-
-    chrome.identity.getAuthToken({'interactive':true, 'scopes':[""]}, function(token) { 
-        console.log('##############################');
-        alert('Sync is turned off, please turn in on in Chrome profile settings');
-    })
-}
-
-
-function setBackupControlsStateToTrialMode(isTrial) {
-    setBackupTabToLicenseSetState('licenseKeyPresentBackupTabBlock');
-}
-
-var PRO_LICENSE_KEY_VALID = true;
-
-function msg2view_setLicenseState_valid(response) {
-    let licenseStateValues = response.licenseStateValues;
-
-    PRO_LICENSE_KEY_VALID = true;
-    setProTabToLicenseSetState('licenseKeyValidProTabBlock', licenseStateValues);
-    setBackupControlsStateToTrialMode(false);
-
-    addGapiScript_setAuthToken_listGdriveFiles();
-
-    console_log_licenseKey("License Key Valid");
-
-    reportScreeViewIfChanged('Options - Paid');
-}
-
-function msg2view_setLicenseState_invalid_KeyPresentIdentityIsAccesibleButNotMatchTheLicenseKey(response) {
-    let licenseStateValues = response.licenseStateValues;
-    
-    setProTabToLicenseSetState('licenseKeyNotMatchUserIdentityProTabBlock', licenseStateValues);
-    setBackupControlsStateToTrialMode(false);
-
-    addGapiScript_setAuthToken_listGdriveFiles();
-
-    console_log_licenseKey("License Key does not match User Identity");
-
-    reportScreeViewIfChanged('Options - Key Present - Invalid');
-}
-    
-function msg2view_setLicenseState_invalid_KeyPresentButChromeIsNotSignedIn(response) {
-    let licenseStateValues = response.licenseStateValues;
-    
-    setProTabToLicenseSetState('licenseKeyPresentButChromeIsNotSignedInProTabBlock', licenseStateValues);
-    setBackupControlsStateToTrialMode(false);
-
-    addGapiScript_setAuthToken_listGdriveFiles();
-
-    console_log_licenseKey("Key Present - Chrome Is Not Signed In");
-
-    reportScreeViewIfChanged('Options - Key Present - Chrome Is Not Signed In');
-}
-    
-function msg2view_setLicenseState_invalid_KeyPresentChromeIsSignedInButNoEmailPermission(response) {
-    let licenseStateValues = response.licenseStateValues;
-    
-    setProTabToLicenseSetState('licenseKeyPresentButEmailPermissionIsNotGrantedProTabBlock', licenseStateValues);
-    setBackupControlsStateToTrialMode(false);
-
-    addGapiScript_setAuthToken_listGdriveFiles();
-
-    console_log_licenseKey("Key Present - Chrome Signed In - No Email Permission");
-
-    reportScreeViewIfChanged('Options - Key Present - Chrome Signed In - No Email Permission');
-}
-
-function msg2view_setLicenseState_invalid_NoLicenseKey(response) {
-    let licenseStateValues = response.licenseStateValues;
-    
-    setProTabToLicenseSetState('licenseKeyAbsentProTabBlock');
-    setBackupControlsStateToTrialMode(false);
-
-    if(isChromeSignInRequestedFromWarning && licenseStateValues.onSignInChanged_isSignedIn) {
-        isChromeSignInRequestedFromWarning = false;
-
-
-        clearIdentityAccessErrorWarnings();
-
-        chrome.tabs.getCurrent(function(tab) {
-            setTimeout( function() {
-                chrome.windows.update(tab.windowId, {focused:true}, null);
-                chrome.tabs.update(tab.id, {active:true}, null);
-            }, 3000);
-        });
-
-        alert('Chrome has been successfully Signed In.\n\nYou can now continue Tabs Outliner purchase process.');
-    }
-
-    console.log("No License Key present; try localStorage.licenseKeys = localStorage.licenseKeys_; or returnkey()");
-
-    reportScreeViewIfChanged('Options - Free');
-}
-
-function dropInvalidLicenseKey() {
-    dropkey();
-}
-
-function dropkey() {
-    localStorage.licenseKeys_ = localStorage.licenseKeys; delete localStorage.licenseKeys;
-    chrome.storage.sync.remove('licenseKeys');
-
-    backgroundport.postMessage({request:"request2bkg_checkAndUpdateLicenseStatusInAllViews"});    
-}
-
-
-
-function returnkey() {
-    localStorage.licenseKeys = localStorage.licenseKeys_
-}
-
-var lastSeenScreen;
-function reportScreeViewIfChanged(screenName) {
-    if(screenName != lastSeenScreen) {
-        lastSeenScreen = screenName;
-    }
-}
 
 async function getOption(optionName) {
     return (await chrome.storage.local.get(optionName))[optionName];
@@ -552,9 +315,8 @@ console.log("dropEmailPermission() to test rewoked access to email");
 
 
 
-processUrlSetKeyCommand();
-
-backgroundport.postMessage({request:"request2bkg_checkAndUpdateLicenseStatusInAllViews"});
+// options-backup.js loads after this file, so wait until all page scripts have run.
+document.addEventListener('DOMContentLoaded', addGapiScript_setAuthToken_listGdriveFiles);
 
 
 

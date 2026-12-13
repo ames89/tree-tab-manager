@@ -290,4 +290,4 @@ var BACKUP_FILENAME = "tabsoutlinerbackup.json";
 
 
 
-checkAndUpdateLicenseStatusInAllViews();
+activateGdriveBackupScheduler();

@@ -58,7 +58,7 @@ function makeHoveringMenu(window_) {
 
             var actions = this._ref_owner._ref_nodeModel.getHoveringMenuActions();
 
-            if(this._ref_owner._ref_treeView.isOneClickToActivateMode && window['isKeysAndcontextMenuActionsEnabled'])
+            if(this._ref_owner._ref_treeView.isOneClickToActivateMode)
                 {this.addActionButton(actions['setCursorAction']);}
 
             this.addActionButton(actions['editTitleAction']);

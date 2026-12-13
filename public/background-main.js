@@ -58,25 +58,6 @@ var userSelectedFileToOpen;
 
 chrome.commands.onCommand.addListener(processCommand);
 
-chrome.identity.onSignInChanged.addListener(function( accountInfo, isSignedIn) {
-    checkAndUpdateLicenseStatusInAllViews( accountInfo, isSignedIn );
-});
-
-var licenseKeyLinkRegExp = /\?tabsoutlinerkey=(.*)/;
-var alreadyDetektedLicenseKey;
-
-chrome.tabs.onUpdated.addListener( licenseKeyLinkHandler );
-
-setTimeout(function() {
-    chrome.storage.sync.get({'licenseKeys': []}, adapter_proceedLicenseKeysFromSyncStorage);
-
-    chrome.storage.onChanged.addListener(function(changes, namespace) {
-        if(changes['licenseKeys']) {
-
-            proceedLicenseKeysFromSyncStorage(changes['licenseKeys']['newValue']);
-        }
-    });
-}, 1000);
 
 
 var VIEW_selectTreeNodePlusScrollToNodeOnBrowserActionBtnClick = "__a";
@@ -192,8 +173,6 @@ chrome.runtime.onConnect.addListener(function(port) {
 
             request2bkg_cloneTabsOutlinerView(msg, port);
 
-            request2bkg_checkAndUpdateLicenseStatusInAllViews(msg, port);
-
             request2bkg_authTokenGranted_notifyAllOpenedViews(msg, port);
             request2bkg_authTokenInvalidOrAbsent_dropAndNotifyAllOpenedViews(msg, port);
 
@@ -247,9 +226,6 @@ chrome.runtime.onMessage.addListener(
         
             sendResponse(exportDataString);
       }
-      if (msg.request == "message2bkg_setLicenseKey") {
-            sendResponse(setLicenseKey(msg.key));
-      }
       if (msg.request == "message2bkg_getDataForLocalBackup") {
             sendResponse(serializeActiveSessionToOperations());
       }
@@ -293,11 +269,6 @@ function request2bkg_authTokenGranted_notifyAllOpenedViews(msg, port) {
 function request2bkg_authTokenInvalidOrAbsent_dropAndNotifyAllOpenedViews(msg, port) {
     authTokenInvalidOrAbsent_dropAndNotifyAllOpenedViews();
 }
-
-function request2bkg_checkAndUpdateLicenseStatusInAllViews(msg, port) {
-    checkAndUpdateLicenseStatusInAllViews();
-}
-
 
 function request2bkg_onViewWindowBeforeUnload_saveNow(msg, port) {
     activeSession.treeModel.saveNowOnViewClose();
@@ -2231,102 +2202,6 @@ function saveAllWindows(tabId, windowId, tabsOutlinerViewWinId) {
 }
 
 
-function getIdentityEmailWithoutInteractiveRequestingEmailPermissions( continue_callback ) {
-    chrome.identity.getProfileUserInfo( function(userInfo) {
-            continue_callback(userInfo);
-    });
-}
-
-
-function setLicenseKey(newLicenseKey_base64) {
-    var keyObj = unpackLicenseKey(newLicenseKey_base64);
-
-    if(!keyObj || !keyObj['serial'] || !keyObj['timestamp'] || !keyObj['product'] || !keyObj['signature']) return false;
-
-    _addLicenseKeyToLocalStorage(keyObj);
-    _addLicenseKeyToSyncStorage(keyObj);
-
-    return true;
-}
-function unpackLicenseKey(licenseKeyUrlString) {
-    var keyString =  atob(decodeURIComponent(licenseKeyUrlString));
-    try {
-        var keyObj = JSON.parse(keyString);
-    } catch(e) {
-        return false;
-    }
-
-    return keyObj;
-}
-
-function packLicenseKey(keyObj) {
-    return encodeURIComponent(btoa( JSON.stringify(keyObj) ));
-}
-
-async function _addLicenseKeyToLocalStorage(keyObj, isFromSyncStorage) {
-
-    var keysArray  = (await chrome.storage.local.get('licenseKeys')).licenseKeys || [];
-    let keysArray_ = keysArray.filter(function(obj) { return obj.serial != keyObj.serial});
-    keysArray_.push(keyObj);
-
-    chrome.storage.local.set({ 'licenseKeys': keysArray_ });
-
-    if(keysArray_.length > keysArray.length) {
-        return true;
-    } 
-        return false;
-    
-}
-
-
-async function getLicenseKeys() {
-    let localKeys = (await chrome.storage.local.get('licenseKeys')).licenseKeys;
-    let syncKeys = (await chrome.storage.sync.get('licenseKeys')).licenseKeys;
-    return (syncKeys || []).concat(localKeys || []);
-}
-
-
-async function console_log_licenseKeysLinks(console) {
-    var keys = (await chrome.storage.local.get('licenseKeys')).licenseKeys || [];
-    keys.forEach(function(key){
-        console.log(key);
-        console.log("Key Apply URL:");
-        console.log(chrome.runtime.getURL('options.html')+'?setkey='+packLicenseKey(key));
-    });
-}
-
-
-async function checkAndUpdateLicenseStatusInAllViews( onSignInChanged_accountInfo, onSignInChanged_isSignedIn ) {
-    notifyAllViews_validLicenseState({
-        'isLicenseValid': true,
-        'isUserEmailAccessible': true,
-        'isLicenseKeyPresent': true,
-        'userInfoEmail': null,
-        'licenseKey': null,
-        onSignInChanged_isSignedIn
-    });
-    if (typeof activateGdriveBackupScheduler === 'function') {
-        activateGdriveBackupScheduler();
-    }
-}
-
-
-function notifyAllViews_validLicenseState(licenseStateValues ) {
-    viewsCommunicationInterface.postMessageToAllViews({command:'msg2view_setLicenseState_valid', licenseStateValues});
-}
-function notifyAllViews_invalidLicenseState_KeyPresentIdentityIsAccesibleButNotMatchTheLicenseKey(licenseStateValues) {
-    viewsCommunicationInterface.postMessageToAllViews({command:'msg2view_setLicenseState_invalid_KeyPresentIdentityIsAccesibleButNotMatchTheLicenseKey', licenseStateValues});
-}
-function notifyAllViews_invalidLicenseState_KeyPresentButChromeIsNotSignedIn(licenseStateValues) {
-    viewsCommunicationInterface.postMessageToAllViews({command:'msg2view_setLicenseState_invalid_KeyPresentButChromeIsNotSignedIn', licenseStateValues});
-}
-function notifyAllViews_invalidLicenseState_KeyPresentChromeIsSignedInButNoEmailPermission(licenseStateValues) {
-    viewsCommunicationInterface.postMessageToAllViews({command:'msg2view_setLicenseState_invalid_KeyPresentChromeIsSignedInButNoEmailPermission', licenseStateValues});
-}
-function notifyAllViews_invalidLicenseState_NoLicenseKey(licenseStateValues) {
-    viewsCommunicationInterface.postMessageToAllViews({command:'msg2view_setLicenseState_invalid_NoLicenseKey', licenseStateValues});
-}
-
 function optionsChanged_notifyAllViews(changedOption) {
     viewsCommunicationInterface.postMessageToAllViews({command:'msg2view_optionsChanged_message', changedOption});
 }
@@ -2517,41 +2392,6 @@ function ga_event_backup_error(errorReason) {
 }
 
 
-
-
-function licenseKeyLinkHandler(tabId, changeInfornamtion, tab) {  
-    var match = licenseKeyLinkRegExp.exec(tab.url);
-    if (match && match[1]) {
-        var key = match[1];
-
-        if(key != alreadyDetektedLicenseKey) {
-            chrome.tabs.create({ 'url' : chrome.runtime.getURL('options.html') + '?setkey=' + key, 'active' : true });
-            alreadyDetektedLicenseKey = key;
-        }
-    }
-}
-
-function _addLicenseKeyToSyncStorage(keyObj) {
-    chrome.storage.sync.get({'licenseKeys': []}, function getKeys(syncDataObj) {
-        var keysArray = syncDataObj['licenseKeys'];
-        var keysArray_ = keysArray.filter(function(obj) { return obj.serial != keyObj.serial});
-        keysArray_.push(keyObj);
-
-        chrome.storage.sync.set({'licenseKeys': keysArray_});
-    });
-}
-
-function adapter_proceedLicenseKeysFromSyncStorage(syncDataObj) {
-    proceedLicenseKeysFromSyncStorage(syncDataObj['licenseKeys']);
-}
-
-async function proceedLicenseKeysFromSyncStorage(licensekeys) {
-    if(!licensekeys) return;
-
-
-
-    checkAndUpdateLicenseStatusInAllViews();
-}
 
 
 let previousSyncState = null;
