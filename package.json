@@ -1,0 +1,29 @@
+{
+  "name": "tabs-outliner",
+  "version": "1.4.168",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "typecheck": "tsc -p tsconfig.checked-js.json",
+    "check": "npm run typecheck && node scripts/check-wxt-build.mjs",
+    "zip": "wxt zip",
+    "postinstall": "wxt prepare",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "knip": "knip"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "knip": "^6.55.0",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.75.0",
+    "wxt": "^0.20.5"
+  },
+  "dependencies": {
+    "@material/web": "^2.5.0"
+  }
+}
