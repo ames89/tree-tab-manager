@@ -46,7 +46,8 @@ T05 y T62 necesitan credenciales de Google. Si no están, se omiten sin frenar e
   1. Arrastrar un enlace desde una página de la extensión a la barra de pestañas y a la de direcciones. Anotar formatos de datos y eventos resultantes.
   2. Reiniciar con "continuar donde lo dejaste" y también forzando el cierre. Registrar IDs, orden y tiempos de eventos, y si `storage.session` se vacía.
   3. Detener el background y comprobar qué eventos lo despiertan.
-  4. Confirmar los puntos ⚠ de "Navegadores", salvo OAuth.
+  4. Registrar los eventos de reabrir una pestaña cerrada y de abrir la misma URL a mano, para poder distinguirlos (§2).
+  5. Confirmar los puntos ⚠ de "Navegadores", salvo OAuth.
 - **Lista cuando:** hay una tabla de resultados por navegador, un periodo de gracia recomendado con datos, y `decisiones.md` §5 está corregido. Un navegador no disponible se anota como **no probado**.
 
 ### T03 · Contratos y dobles de prueba
@@ -110,7 +111,7 @@ T05 y T62 necesitan credenciales de Google. Si no están, se omiten sin frenar e
 - **Depende de:** T12, T13
 - **Archivos:** `src/background/sync/`
 - **Pasos:** convertir eventos en operaciones según §1 y §2; mantener `LiveMap`; usar intenciones para reconocer cambios propios; mover pestañas reales cuando se mueven nodos; excluir la ventana de la vista.
-- **Lista cuando:** pasan pruebas E2E de abrir, navegar, mover, separar, unir y cerrar; mover en el árbol no crea ciclos de eventos; 100 pestañas abiertas de golpe terminan en el orden correcto.
+- **Lista cuando:** pasan pruebas E2E de abrir, navegar, mover, separar, unir y cerrar; cerrar una pestaña o ventana fuera de la extensión nunca borra su nodo, salvo las excepciones de §2; reabrir una pestaña cerrada no duplica su nodo; mover en el árbol no crea ciclos de eventos; 100 pestañas abiertas de golpe terminan en el orden correcto.
 
 ### T22 · Arranque y reinicio
 - **Depende de:** T20, T21

@@ -22,20 +22,31 @@ Completa y aclara el `README.md`. Lo no cubierto aquí se rige por el README.
 
 ## 2. Cerrar, guardar y borrar
 
-**Nodo protegido:** tiene `customTitle`, o algún descendiente que sea nota, grupo, separador o nodo guardado.
+**Regla principal:** el árbol es la fuente de verdad. Un nodo solo se borra con una acción de borrado en la vista de la extensión. Si una pestaña o ventana se cierra por cualquier otro medio (la X, `Ctrl/Cmd+W`, otra extensión, `window.close()`, cierre o caída del navegador), su nodo pasa a guardado y conserva lugar, título, notas e hijos.
+
+Que el árbol sea la fuente de verdad no significa que vuelva a abrir lo que el usuario cerró: solo conserva el registro.
+
+**Excepciones:** se eliminan sin guardar, si no tienen `customTitle` ni hijos:
+- una pestaña en blanco (`about:blank` o la página de nueva pestaña);
+- una ventana que quedó sin ningún nodo, por ejemplo porque sus pestañas se movieron a otra.
+
+**Nodo protegido** (solo se usa al borrar una ventana abierta con `Supr`): tiene `customTitle`, o algún descendiente que sea nota, grupo o separador.
 
 | Acción | Resultado |
 |---|---|
-| Cerrar pestaña desde el navegador | Protegida: pasa a guardada. No protegida: se elimina y sus hijos ocupan su lugar |
-| Cerrar ventana desde el navegador | La regla anterior para cada pestaña. La ventana se elimina si queda vacía y no está protegida; si no, pasa a guardada |
+| Cerrar pestaña fuera de la extensión | Pasa a guardada en el mismo lugar, con sus hijos. Los hijos abiertos siguen abiertos |
+| Cerrar ventana fuera de la extensión | La ventana y todas sus pestañas pasan a guardadas |
+| Mover una pestaña a otra ventana desde el navegador | No es un cierre: el nodo se mueve a la otra ventana |
+| Reabrir una pestaña cerrada (`Ctrl/Cmd+Shift+T`) | Se vincula al nodo guardado más reciente cerrado fuera de la extensión con la misma URL, en vez de crear otro. T02 define cómo distinguirlo de abrir esa URL a mano |
+| Abrir a mano una URL que ya está guardada | Crea un nodo nuevo; el guardado no cambia |
 | Cierre completo o caída del navegador | Todo lo que estaba abierto se conserva (§4) |
 | Retroceso, o comandos globales de guardar y cerrar | Todas las pestañas abiertas del nodo pasan a guardadas y luego se cierran |
 | `Supr` en nodo guardado, nota, grupo o separador | Elimina el nodo y sus descendientes. Las pestañas abiertas que contenga se cierran |
-| `Supr` en ventana abierta | Cierra y elimina las pestañas no protegidas. Las protegidas siguen abiertas, junto con el nodo de ventana |
+| `Supr` en ventana abierta | Elimina las pestañas no protegidas, abiertas o guardadas, y cierra las abiertas. Las protegidas conservan su estado, abierta o guardada, junto con el nodo de ventana. Si no queda nada, se elimina la ventana |
 | `Supr` en pestaña abierta | La cierra y elimina el nodo; sus hijos ocupan su lugar |
 | `Q` | Pide confirmación con el número de ventanas y pestañas; luego guarda y cierra todas, salvo la vista |
 
-- `openAtLastSave` se fija al guardar y cerrar una ventana: `true` en las pestañas abiertas en ese momento y `false` en las que ya estaban guardadas.
+- `openAtLastSave` se fija cuando una ventana se cierra, por cualquier medio: `true` en las pestañas abiertas en ese momento y `false` en las que ya estaban guardadas. Cerrar una sola pestaña la deja en `false`.
 - La ventana de la vista no aparece en el árbol y no se cierra con los comandos de guardar.
 - Si el navegador no cierra una pestaña, su nodo vuelve a `open`.
 - **Deshacer** (`Ctrl/Cmd+Z`) revierte cambios del árbol, no del navegador: tras borrar una pestaña abierta, reaparece como guardada. Nunca revierte cambios hechos desde el navegador. Si el lugar original ya no existe, el nodo va al final de la raíz.

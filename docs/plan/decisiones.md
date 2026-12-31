@@ -20,7 +20,10 @@
 | D12 | Respaldo automático local y en Drive, este último solo si está autorizado | Por defecto |
 | D13 | Español e inglés | Por defecto |
 | D14 | Diseño compacto; temas claro, oscuro y del sistema | Por defecto |
-| D15 | Al cerrar una pestaña desde el navegador, su nodo desaparece salvo que esté protegido (ver `comportamiento.md` §2) | Por defecto; el README no lo define |
+| D15 | El árbol es la fuente de verdad: un nodo solo se borra desde la vista de la extensión. Lo que se cierra por cualquier otro medio queda guardado en su lugar | Confirmada |
+| D16 | Únicas excepciones a D15: pestañas en blanco y ventanas vacías, sin nada que conservar (ver `comportamiento.md` §2) | Por defecto |
+| D17 | Cerrar varias veces la misma URL deja un nodo por cada pestaña; no se unen duplicados | Por defecto |
+| D18 | Navegar dentro de una pestaña actualiza su nodo; no guarda la página anterior | Por defecto |
 
 ## 2. Stack
 
@@ -67,7 +70,7 @@ Vistas (ui/) ──comandos por Port──────────┤◄──�
 3. **El background puede morir en cualquier momento.** No dependas de variables globales ni de `setTimeout` largos. Registra los listeners de forma síncrona al arrancar.
 4. **Guardar antes de cerrar.** Ninguna pestaña se cierra hasta que su nodo guardado esté en disco.
 5. **Los IDs del navegador no son identidad.** `tabId` y `windowId` viven solo en `LiveMap`, dentro de `storage.session`, que se vacía al reiniciar el navegador.
-6. **Nunca perder datos del usuario.** Ante la duda, conserva el nodo como guardado.
+6. **El árbol es la fuente de verdad.** Ningún evento del navegador borra nodos, salvo las excepciones de D16. Ante la duda, conserva el nodo como guardado.
 
 ## 4. Contratos
 
