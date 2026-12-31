@@ -1,75 +1,39 @@
-# Tabs Outliner
+una extensión de Chrome (Manifest V3) que muestra las ventanas y pestañas abiertas como un árbol editable. Permite guardar y cerrar partes del navegador, restaurarlas después y respaldar el árbol en Google Drive.
 
-Chrome extension (Manifest V3) for managing sessions and too many open tabs. The version is set in `package.json`; built with [WXT](https://wxt.dev).
-
-## Setup
-
-Requires Node 22 (see `.nvmrc`).
-
-```sh
-npm install   # also runs `wxt prepare`
-```
-
-## Scripts
-
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Launches Chrome with the extension loaded, reloads it and reopens the main view on change. The dev profile persists in `.wxt/chrome-data` |
-| `npm run build` | Production build to `.output/chrome-mv3` |
-| `npm run typecheck` | Type-checks allowlisted legacy JS (`tsconfig.checked-js.json`) |
-| `npm run check` | `typecheck` + verifies build output (run `build` first) |
-| `npm run zip` | Packages the build for the Chrome Web Store |
-| `npm run lint` / `npm run lint:fix` | ESLint over the project (`eslint.config.mjs`) |
-| `npm run knip` | Reports unused files, exports and dependencies (`knip.ts`) |
-
-First `npm run dev` with a new profile: turn on Developer mode at `chrome://extensions` in the launched Chrome, or the first reload disables the extension. It is remembered after that.
-
-## Load manually
-
-1. `npm run build`
-2. Open `chrome://extensions`, enable Developer mode
-3. Load unpacked → `.output/chrome-mv3`
-
-The manifest `key` keeps the extension ID stable across loads.
-
-## Install from a release
-
-1. Download `tabs-outliner-<version>-chrome.zip` from GitHub Releases.
-2. Unzip it to a folder that will stay put (Chrome loads the extension from there).
-3. Open `chrome://extensions`, enable Developer mode, Load unpacked → that folder.
-
-To update: replace the folder's contents with the new zip's and click the extension's reload button. The saved tree stays, because the extension ID does not change.
-
-Releases also attach a signed `.crx` (`scripts/pack-crx.mjs`), but Chrome refuses to install `.crx` files from outside the Web Store, so use the zip.
-
-## Releasing
-
-1. Bump `version` in `package.json` (WXT copies it into the manifest) and push the commit to `main`.
-2. `.github/workflows/release.yml` runs on every push to `main`. If no tag `v<version>` exists yet, it runs `npm run build`, `npm run check`, `npm run zip`, signs the `.crx` with the `CRX_PRIVATE_KEY` repository secret, then creates the tag `v<version>` and a GitHub release with the zip and `.crx`. If the tag already exists, it skips the release. Pushing a tag by hand does not trigger it.
-
-`.github/workflows/ci.yml` runs on every push and PR to `main`: `npm run lint`, `npm run knip`, `npm run build`, `npm run check`, and uploads `.output/chrome-mv3/` as a workflow artifact.
-
-## Layout
-
-- `wxt.config.ts` — manifest definition (permissions, commands, OAuth for Google Drive backup)
-- `entrypoints/background.ts` — service worker; `importScripts("background_v3.js")`, which loads `background-main.js`
-- `entrypoints/material-options.ts` — `@material/web` components for the Options page, built to `material-options.js` and loaded by `public/options.html`
-- `public/` — legacy code copied as-is into the build:
-  - `activesessionview.*` — main tree view
-  - `options.*`, `about.*` — extension pages
-  - `tree/`, `libs/` — tree UI and shared helpers
-  - `backup/` — Google Drive backup
-  - `_locales/` — i18n strings
-  - `theme/` — Material Design 3 tokens (`tokens.css`), shared base styles (`base.css`), `@font-face` rules (`fonts.css`)
-  - `fonts/` — bundled Roboto Flex and Material Symbols Rounded (no network font loads), with licenses
-- `scripts/check-wxt-build.mjs` — build output assertions
-- `manifest.legacy.json`, `public/manifest_v2.json` — reference manifests from before WXT (`public/manifest_v2.json` is copied into the build output too)
-- `public/test.html`, `public/testView.html` — development test pages, also copied into the build
-
-## Type checking legacy JS
-
-Legacy files are brought under `checkJs` one at a time: add a file to `include` in `tsconfig.checked-js.json`, add JSDoc until `npm run typecheck` passes.
-
-## Testing
-
-No unit tests yet. Run `npm run lint && npm run knip && npm run build && npm run check` (the same steps CI runs), then test manually in Chrome (tree view, save/close commands, options, restore). Debug the background script via the "Service worker" link on `chrome://extensions`.
+Árbol de ventanas y pestañas
+Refleja en tiempo real las ventanas y pestañas abiertas, y escucha eventos de creación, cierre, movimiento, activación y cambio de foco.
+Tipos de nodo: pestaña abierta, pestaña guardada, ventana, grupo, nota de texto y separador.
+Grupos: Shift+G, o empezar una nota con 2G .
+Notas: Ins, Shift+Ins (como padre), Alt+Ins (primer hijo), Shift+Enter y Enter (hermanas), Alt+Enter (al final del árbol).
+Separadores: L, o un texto de ----, ==== o .....
+Editar títulos y notas en línea o en un diálogo (F2).
+Colapsar o expandir cada nodo, expandir todo y deshacer la expansión.
+Reorganizar con el teclado (Tab/Shift+Tab para cambiar de nivel, Ctrl+flechas para mover, Home/End) o arrastrando. Al arrastrar, Ctrl o Alt copia la jerarquía.
+Cortar, copiar y pegar jerarquías (Ctrl+X/C/V). La primera vez pide permiso de portapapeles.
+Aplanar la jerarquía de pestañas (/) y mover una ventana o grupo al final del árbol (E).
+Arrastrar un nodo de pestaña a la barra de pestañas o a la barra de direcciones de Chrome.
+Abrir enlaces en una nueva ventana (Shift+clic) o en la última ventana (Ctrl+clic).
+Vista clonada (C), ir a la siguiente ventana abierta (W), deshacer el scroll (S), cerrar todas las ventanas abiertas (Q) e imprimir el árbol (Ctrl+P).
+Opciones de comportamiento: activar nodos con un clic, auto-scroll a la ventana activa (desactivable) y abrir la vista al iniciar Chrome.
+Colores personalizables para títulos (guardados, abiertos, activo y notas), y un tema claro experimental.
+El icono de la extensión abre o enfoca la vista y resalta la ventana actual. Su tooltip muestra el número de pestañas y ventanas.
+Guardar, cerrar y restaurar
+Comandos de teclado (asignables en chrome://extensions/shortcuts), que funcionan sin abrir la vista: guardar y cerrar la pestaña actual, la ventana actual, o todas las ventanas.
+En la vista: Retroceso guarda y cierra el nodo, Supr lo borra, y doble clic o Espacio lo restaura. Alt+doble clic restaura solo las pestañas que estaban abiertas en el último guardado.
+Al borrar una ventana abierta, se cierran solo las pestañas sin notas. Las que tienen notas se conservan.
+El árbol se guarda en IndexedDB y persiste entre reinicios.
+Respaldos
+Google Drive: se autoriza con OAuth y el alcance drive.appdata, que es la carpeta privada de la app. Guarda hasta 30 archivos.
+Respaldo manual con "Backup Now" (opcional en la barra; atajo Ctrl+B).
+Respaldo automático cada 24 horas.
+Un indicador en la barra inferior muestra si el último intento fue exitoso, fallido o si no hubo intento desde el último inicio.
+Local: "Backup Now" también crea un JSON en el almacenamiento de la extensión (d-backup-*.json, máximo 20).
+Exportar e importar: Opciones permite exportar el árbol a un archivo y verlo en un visor. Para restaurar, se arrastra la raíz o una sub-jerarquía de un respaldo o archivo a la ventana principal.
+Etiqueta por equipo para distinguir respaldos (por ejemplo, "trabajo" o "casa").
+Se pueden borrar respaldos desde la lista de Opciones.
+Opciones y About
+Opciones tiene tres pestañas: Backup, General y Colors.
+About muestra la versión y un enlace a la tienda de Chrome.
+Permisos y privacidad
+Permisos: storage, tabs, unlimitedStorage, favicon, identity y system.display. Opcionales: clipboardRead y clipboardWrite.
+En el código que revisé, el único servicio externo es la API de Google Drive, y solo se usa si se autoriza.
